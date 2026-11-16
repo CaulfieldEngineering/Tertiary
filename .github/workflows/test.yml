@@ -306,7 +306,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         repository: CaulfieldEngineering/Wonderlab
-        ref: fe3e72dc9574765ea560101286b1df7373c01869
+        ref: 82cbfbd342a6c4e8c56536b794131e00b2958fdc
         path: Wonderlab
         token: ${{ secrets.CE_GITHUB_PAT }}
         persist-credentials: false
@@ -392,7 +392,7 @@ jobs:
       uses: actions/checkout@v4
       with:
         repository: CaulfieldEngineering/Wonderlab
-        ref: fe3e72dc9574765ea560101286b1df7373c01869
+        ref: 82cbfbd342a6c4e8c56536b794131e00b2958fdc
         path: Wonderlab
         token: ${{ secrets.CE_GITHUB_PAT }}
         persist-credentials: false
