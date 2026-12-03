@@ -1,0 +1,43 @@
+# Throwaway check (Claude, 2026-12-03): does the Artifact Signing certificate profile sign after the
+# identity validation renewal? Signs a tiny exe built on the runner. Not a release; nothing is uploaded.
+name: Sign check (throwaway)
+on:
+  push:
+    branches: ['claude/sign-check-2026-12-03']
+jobs:
+  sign:
+    runs-on: windows-latest
+    steps:
+      - name: Build a tiny unsigned exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force signtest | Out-Null
+          Set-Content signtest\hello.cs 'class P { static void Main() { System.Console.WriteLine("sign check"); } }'
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /out:signtest\hello.exe signtest\hello.cs
+          (Get-AuthenticodeSignature signtest\hello.exe).Status
+      - name: Sign with Artifact Signing (same settings as the release pipeline)
+        uses: azure/trusted-signing-action@v0.5.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_CODE_SIGNING_NAME }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
+          files-folder: ${{ github.workspace }}/signtest
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Report the signature
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature signtest\hello.exe
+          "STATUS=$($s.Status)"
+          "SIGNER=$($s.SignerCertificate.Subject)"
+          "ISSUER=$($s.SignerCertificate.Issuer)"
+          "NOTBEFORE=$($s.SignerCertificate.NotBefore.ToString('u'))"
+          "NOTAFTER=$($s.SignerCertificate.NotAfter.ToString('u'))"
+          "TIMESTAMP_SIGNER=$($s.TimeStamperCertificate.Subject)"
+          "EKU=$(($s.SignerCertificate.EnhancedKeyUsageList | % { $_.ObjectId }) -join ',')"
+          if ($s.Status -ne 'Valid') { exit 1 }
